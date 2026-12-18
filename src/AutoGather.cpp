@@ -36,10 +36,12 @@ static float    cfgLootRange        = 10.0f;
 static uint32   cfgScanIntervalMs   = 1000;
 static bool     cfgAllowInCombat    = false;
 static bool     cfgAllowWhileMounted = true;
+static bool     cfgTrackFishing     = false;
 
 // Tracking bit values resolved from DBC at startup
 static uint32 herbTrackBit = 0;
 static uint32 mineTrackBit = 0;
+static uint32 fishTrackBit = 0;
 
 // ---------------------------------------------------------------------------
 // Per-player timer state (stored on Player::CustomData)
@@ -396,8 +398,13 @@ static void ResolveTrackingBits()
     if (mineSpell)
         mineTrackBit = uint32(1) << (mineSpell->GetEffect(EFFECT_0).MiscValue - 1);
 
-    LOG_INFO("module", "mod-auto-gather: Herb tracking bit = 0x{:08X}, Mine tracking bit = 0x{:08X}",
-             herbTrackBit, mineTrackBit);
+    // Find Fish = spell 43308 (fishing pools); the character does not need to know it
+    SpellInfo const* fishSpell = sSpellMgr->GetSpellInfo(43308);
+    if (fishSpell && fishSpell->GetEffect(EFFECT_0).MiscValue > 0)
+        fishTrackBit = uint32(1) << (fishSpell->GetEffect(EFFECT_0).MiscValue - 1);
+
+    LOG_INFO("module", "mod-auto-gather: Herb tracking bit = 0x{:08X}, Mine tracking bit = 0x{:08X}, Fish tracking bit = 0x{:08X}",
+             herbTrackBit, mineTrackBit, fishTrackBit);
 }
 
 // ===========================================================================
@@ -420,6 +427,7 @@ public:
         cfgScanIntervalMs   = sConfigMgr->GetOption<uint32>("AutoGather.ScanIntervalMs", 1000);
         cfgAllowInCombat    = sConfigMgr->GetOption<bool>("AutoGather.AllowInCombat", false);
         cfgAllowWhileMounted = sConfigMgr->GetOption<bool>("AutoGather.AllowWhileMounted", true);
+        cfgTrackFishing     = sConfigMgr->GetOption<bool>("AutoGather.TrackFishing", false);
 
         if (reload)
             ResolveTrackingBits();
@@ -487,8 +495,9 @@ private:
         bool hasHerbalism = player->GetSkillValue(SKILL_HERBALISM) > 0;
         bool hasMining    = player->GetSkillValue(SKILL_MINING)    > 0;
         bool hasSkinning  = player->GetSkillValue(SKILL_SKINNING)  > 0;
+        bool hasFishing   = player->GetSkillValue(SKILL_FISHING)   > 0;
 
-        // --- Minimap tracking (herbs & minerals only; skinning has no tracking spell) ---
+        // --- Minimap tracking (herbs, minerals, and fishing pools; skinning has no tracking spell) ---
         if (cfgAutoTrack)
         {
             if (hasHerbalism && herbTrackBit &&
@@ -504,6 +513,15 @@ private:
             else if (!hasMining && mineTrackBit &&
                      player->HasFlag(PLAYER_TRACK_RESOURCES, mineTrackBit))
                 player->RemoveFlag(PLAYER_TRACK_RESOURCES, mineTrackBit);
+
+            // Fishing pools: only when TrackFishing is on, so the stock Find Fish spell is untouched otherwise
+            if (cfgTrackFishing && fishTrackBit)
+            {
+                if (hasFishing && !player->HasFlag(PLAYER_TRACK_RESOURCES, fishTrackBit))
+                    player->SetFlag(PLAYER_TRACK_RESOURCES, fishTrackBit);
+                else if (!hasFishing && player->HasFlag(PLAYER_TRACK_RESOURCES, fishTrackBit))
+                    player->RemoveFlag(PLAYER_TRACK_RESOURCES, fishTrackBit);
+            }
         }
 
         if (!hasHerbalism && !hasMining && !hasSkinning)
