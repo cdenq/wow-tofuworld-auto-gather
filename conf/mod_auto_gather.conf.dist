@@ -39,7 +39,7 @@ AutoGather.AutoTrack = 1
 
 #
 #   AutoGather.TrackFishing
-#       With AutoTrack on, also show fishing pools (the Find Fish bit) on the minimap for every character with Fishing, without learning Find Fish. Needs AutoTrack = 1.
+#       With AutoTrack on, also show fishing pools (the Find Fish bit) on the minimap at the same time as herbs and minerals, for every character who knows Find Fish (Weather-Beaten Journal) and has Fishing. Needs AutoTrack = 1.
 #       Default: 0 (disabled: the Find Fish spell works as stock)
 #
 AutoGather.TrackFishing = 0

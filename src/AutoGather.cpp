@@ -398,7 +398,7 @@ static void ResolveTrackingBits()
     if (mineSpell)
         mineTrackBit = uint32(1) << (mineSpell->GetEffect(EFFECT_0).MiscValue - 1);
 
-    // Find Fish = spell 43308 (fishing pools); the character does not need to know it
+    // Find Fish = spell 43308 (fishing pools); DoScan keeps the bit on only for characters who know it and have Fishing
     SpellInfo const* fishSpell = sSpellMgr->GetSpellInfo(43308);
     if (fishSpell && fishSpell->GetEffect(EFFECT_0).MiscValue > 0)
         fishTrackBit = uint32(1) << (fishSpell->GetEffect(EFFECT_0).MiscValue - 1);
@@ -495,7 +495,7 @@ private:
         bool hasHerbalism = player->GetSkillValue(SKILL_HERBALISM) > 0;
         bool hasMining    = player->GetSkillValue(SKILL_MINING)    > 0;
         bool hasSkinning  = player->GetSkillValue(SKILL_SKINNING)  > 0;
-        bool hasFishing   = player->GetSkillValue(SKILL_FISHING)   > 0;
+        bool hasFishing   = player->HasSpell(43308) && player->GetSkillValue(SKILL_FISHING) > 0; // knows Find Fish (Weather-Beaten Journal) and has Fishing
 
         // --- Minimap tracking (herbs, minerals, and fishing pools; skinning has no tracking spell) ---
         if (cfgAutoTrack)
